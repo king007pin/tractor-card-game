@@ -1,0 +1,210 @@
+/**
+ * TRACTOR — Animations, Flying Cards, Screen Shake, Vignette & Particle Layer
+ */
+
+#fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  overflow: hidden;
+}
+
+.fx-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 88;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.fx-vignette.is-gold {
+  background: radial-gradient(circle at center, transparent 42%, rgba(245, 196, 81, 0.34) 100%);
+}
+
+.fx-vignette.is-red {
+  background: radial-gradient(circle at center, transparent 38%, rgba(239, 68, 68, 0.44) 100%);
+}
+
+.fx-vignette.is-emerald {
+  background: radial-gradient(circle at center, transparent 44%, rgba(52, 211, 153, 0.3) 100%);
+}
+
+.fx-vignette.is-active {
+  animation: vignette-pulse 0.65s ease-out forwards;
+}
+
+.fx-flying-card {
+  position: fixed;
+  border-radius: 9px;
+  background: linear-gradient(160deg, #fffefb 0%, var(--card-face) 70%, #efe9da 100%);
+  border: 1px solid var(--card-edge);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.46);
+  color: var(--suit-spades);
+  pointer-events: none;
+  will-change: transform, opacity;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5px;
+  font-weight: 800;
+  --card-rank-size: 13px;
+  --card-suit-sm-size: 10px;
+  --card-center-size: 22px;
+}
+
+.fx-flying-card.is-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(245, 196, 81, 0.16) 0 4px, transparent 4px 9px),
+    linear-gradient(155deg, #164f39 0%, #0d3224 100%);
+  border: 2px solid #f2ead2;
+}
+
+.fx-float-text {
+  position: fixed;
+  z-index: 115;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.68);
+  animation: float-rise 1.12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  white-space: nowrap;
+}
+
+.fx-float-text.is-gold { color: var(--gold-bright); }
+.fx-float-text.is-emerald { color: #6ee7b7; }
+.fx-float-text.is-danger { color: #fca5a5; }
+.fx-float-text.is-info { color: #bfdbfe; }
+
+.fx-shake {
+  animation: table-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.fx-shake-hard {
+  animation: table-shake-hard 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Keyframes */
+@keyframes float-rise {
+  0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.76); }
+  18%  { opacity: 1; transform: translate(-50%, -68%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -148%) scale(0.95); }
+}
+
+@keyframes vignette-pulse {
+  0%   { opacity: 0; }
+  25%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes table-shake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(3px, 1px, 0); }
+  30%, 50%, 70% { transform: translate3d(-4px, -1px, 0); }
+  40%, 60% { transform: translate3d(4px, 1px, 0); }
+}
+
+@keyframes table-shake-hard {
+  10%, 90% { transform: translate3d(-4px, 2px, 0) rotate(-0.3deg); }
+  20%, 80% { transform: translate3d(6px, -2px, 0) rotate(0.4deg); }
+  30%, 50%, 70% { transform: translate3d(-7px, 2px, 0) rotate(-0.4deg); }
+  40%, 60% { transform: translate3d(7px, -2px, 0) rotate(0.3deg); }
+}
+
+@keyframes draw-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(245, 196, 81, 0.35), 0 12px 24px rgba(0, 0, 0, 0.5); }
+  50%      { box-shadow: 0 0 0 3px var(--gold-bright), 0 0 32px rgba(245, 196, 81, 0.65), 0 14px 28px rgba(0, 0, 0, 0.55); }
+}
+
+@keyframes tractor-glow {
+  0%, 100% { box-shadow: 0 0 12px rgba(245, 196, 81, 0.25); }
+  50%      { box-shadow: 0 0 28px rgba(245, 196, 81, 0.62); }
+}
+
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.72; }
+}
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%           { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes unlock-flash {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 14px rgba(52, 211, 153, 0); transform: scale(1); }
+}
+
+@keyframes row-flip-in {
+  from { opacity: 0; transform: translateY(12px) rotateX(22deg); }
+  to   { opacity: 1; transform: translateY(0) rotateX(0deg); }
+}
+
+/* Ambient Floating Felt Motes */
+.ambient-motes {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.ambient-mote {
+  position: absolute;
+  bottom: -24px;
+  color: rgba(245, 196, 81, 0.14);
+  font-size: var(--mote-size, 14px);
+  animation: mote-drift var(--mote-dur, 18s) linear var(--mote-delay, 0s) infinite;
+  user-select: none;
+}
+
+@keyframes mote-drift {
+  0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+  12%  { opacity: 0.75; }
+  88%  { opacity: 0.45; }
+  100% { transform: translateY(-108vh) translateX(var(--mote-sway, 36px)) rotate(140deg); opacity: 0; }
+}
+
+@keyframes hero-card-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-5px) rotate(4deg); }
+}
+
+@keyframes bubble-pop {
+  0%   { opacity: 0; transform: scale(0.4) translateY(8px); }
+  16%  { opacity: 1; transform: scale(1.14) translateY(-4px); }
+  30%  { transform: scale(1) translateY(0); }
+  80%  { opacity: 1; transform: scale(1) translateY(-4px); }
+  100% { opacity: 0; transform: scale(0.85) translateY(-18px); }
+}
+
+/* Reduced Motion Respect (resets animation-delay too so showdown rows appear immediately) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

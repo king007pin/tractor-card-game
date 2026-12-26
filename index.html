@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-felt="emerald" data-four-color="false" data-reduced-motion="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Tractor Card Game 🃏 — Draw First, Low Points Win</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <link rel="stylesheet" href="styles/lobby.css" />
+  <link rel="stylesheet" href="styles/table.css" />
+  <link rel="stylesheet" href="styles/fx.css" />
+</head>
+<body>
+  <!-- Shared Top Bar -->
+  <header class="app-topbar">
+    <div class="brand-meta">
+      <div class="brand-suit-badge" aria-hidden="true">🃏</div>
+      <div class="brand-tag">
+        <strong>Tractor Card Game 🃏</strong>DRAW-FIRST · v2.1
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-back-lobby" class="icon-btn icon-btn-pill hidden" type="button" title="Return to lobby">
+        ← Lobby
+      </button>
+      <button id="btn-toggle-drawer" class="icon-btn icon-btn-pill hidden" type="button" title="Scoreboard & Log">
+        📊 Board
+      </button>
+      <button id="btn-felt-menu" class="icon-btn" type="button" aria-label="Felt themes and display options" aria-expanded="false">
+        <span class="felt-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+      <button id="btn-header-sound" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">
+        <span id="header-sound-icon" aria-hidden="true">🔊</span>
+      </button>
+      <button id="btn-rules" class="icon-btn" type="button" aria-label="Rules and help" title="Rules & Help">
+        ?
+      </button>
+
+      <!-- Felt & Preferences Popover -->
+      <div id="theme-popover" class="theme-popover hidden" role="dialog" aria-label="Table appearance">
+        <p class="popover-title">Felt Theme</p>
+        <div id="felt-swatches" class="felt-swatch-grid"></div>
+        <div class="popover-toggle">
+          <span>4-color suits</span>
+          <label class="switch">
+            <input id="pop-four-color" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="popover-toggle">
+          <span>Auto-sort hand</span>
+          <label class="switch">
+            <input id="pop-auto-sort" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="popover-toggle">
+          <span>Reduced motion</span>
+          <label class="switch">
+            <input id="pop-reduced-motion" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Ambient Felt Motes (subtle decorative depth; disabled under reduced motion) -->
+  <div id="ambient-motes" class="ambient-motes" aria-hidden="true"></div>
+
+  <!-- LOBBY VIEW ("Set the table") -->
+  <main id="lobby-view" class="lobby-view">
+    <section class="lobby-hero">
+      <span class="hero-pill">Draw First · Then Throw · No Jokers</span>
+      <h1 class="hero-title">Tractor Card Game <span class="hero-emoji" aria-hidden="true">🃏</span></h1>
+      <p class="hero-lead">
+        Draw <strong>first</strong> — secret from the stock, or an unlocked card from the public tray (newly thrown cards stay 🔒 locked one turn). Shed your high cards in singles, pairs, or runs. Holding <strong>9 or less</strong>? Slam the table and call <strong>TRACTOR!</strong> Lowest total wins.
+      </p>
+
+      <!-- Interactive Fanned Hero Cards (2♥ 3♥ K♠ K♦) -->
+      <div class="hero-fan-wrap">
+        <div id="hero-card-fan" class="hero-card-fan" aria-label="Interactive example cards"></div>
+        <div id="hero-card-caption" class="hero-card-caption">Tap a card to preview moves — pairs &amp; runs shed fast!</div>
+      </div>
+
+      <div class="feature-pills">
+        <span class="feature-pill"><strong>2–12</strong> seats · bots fill in</span>
+        <span class="feature-pill">① Draw → ② Throw · <strong>A = 1</strong></span>
+        <span class="feature-pill">🔒 Public tray cards lock one turn</span>
+        <span class="feature-pill">Sealed <strong>3-second</strong> deck-out calls</span>
+        <span class="feature-pill">Comeback hand · bonus · <strong>sudden death</strong></span>
+      </div>
+
+      <div class="lobby-stats">
+        <div class="stat-card">
+          <div id="stat-matches" class="stat-value">0</div>
+          <div class="stat-label">Matches</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-wins" class="stat-value">0</div>
+          <div class="stat-label">Wins</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-best" class="stat-value">—</div>
+          <div class="stat-label">Best Round</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="setup-card" aria-label="Set the table">
+      <h2 class="setup-heading">Set the table</h2>
+
+      <div class="setup-group">
+        <label class="setup-label" for="input-player-name">Your Name</label>
+        <input id="input-player-name" class="text-input" type="text" maxlength="18" placeholder="You" />
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">
+          <span>Players · <em>7+ = Custom Room</em></span>
+        </div>
+        <div class="stepper-row">
+          <button id="btn-players-minus" class="stepper-btn" type="button" aria-label="Decrease players">−</button>
+          <div class="stepper-center">
+            <div id="display-player-count" class="stepper-count">4</div>
+            <div id="display-deck-breakdown" class="deck-breakdown">2 DECKS · 104 CARDS · 71 STOCK</div>
+          </div>
+          <button id="btn-players-plus" class="stepper-btn" type="button" aria-label="Increase players">+</button>
+        </div>
+        <div id="roster-chips" class="roster-chips"></div>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Hand Size (N)</div>
+        <div id="seg-hand-size" class="seg-group"></div>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Match Length</div>
+        <div id="seg-match-cap" class="seg-group"></div>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Bot Pace</div>
+        <div id="seg-bot-pace" class="seg-group"></div>
+      </div>
+
+      <div class="toggle-row">
+        <div id="box-four-color" class="toggle-box">
+          <span>4-color suits</span>
+          <label class="switch">
+            <input id="toggle-four-color" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div id="box-sound" class="toggle-box is-on">
+          <span>Sound</span>
+          <label class="switch">
+            <input id="toggle-sound" type="checkbox" checked />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <details class="house-rules-details">
+        <summary>Optional House Rules</summary>
+        <div class="house-rules-grid">
+          <div class="mini-option-row">
+            <span>Face card values</span>
+            <div style="display:flex;gap:4px;">
+              <button id="btn-fv-ten" class="mini-pill-toggle is-active" type="button">J/Q/K = 10</button>
+              <button id="btn-fv-esc" class="mini-pill-toggle" type="button">11 / 12 / 13</button>
+            </div>
+          </div>
+          <div class="mini-option-row">
+            <span>Lucky reset (exact 50→0, 100→50)</span>
+            <label class="switch">
+              <input id="toggle-lucky-reset" type="checkbox" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <div class="setup-group">
+        <div class="setup-label">Local Room Code</div>
+        <div class="join-row room-compact-row">
+          <div id="room-code-display" class="room-code-display">9F9BH7</div>
+          <button id="btn-copy-code" class="icon-btn" style="width:34px;height:34px;font-size:13px;" type="button" title="Copy room code" aria-label="Copy room code">📋</button>
+          <input id="input-join-code" class="text-input join-code-input" type="text" maxlength="12" placeholder="JOIN CODE" />
+          <button id="btn-load-room" class="btn-ghost btn-load-room" type="button">Load room</button>
+        </div>
+      </div>
+
+      <button id="btn-deal-in" class="btn-gold btn-deal" type="button">
+        🃏 Deal me in
+      </button>
+    </aside>
+  </main>
+
+  <!-- LIVE GAME TABLE VIEW -->
+  <main id="table-view" class="table-view hidden" aria-label="Tractor Card Table">
+    <!-- Top Compact HUD (Top-left Score Dropdown COLLAPSED by default!) -->
+    <div class="table-hud">
+      <div class="hud-group hud-left">
+        <div class="score-dropdown-wrap">
+          <button id="btn-score-dropdown" class="hud-pill is-gold score-dd-trigger" type="button" aria-expanded="false" aria-controls="score-dropdown-panel">
+            <span>Scores</span>
+            <span id="hud-you-score-mini" class="score-dd-mini">You: 0</span>
+            <span class="score-dd-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="score-dropdown-panel" class="score-dropdown-panel hidden" role="region" aria-label="Live scores">
+            <div class="score-dd-header">
+              <span>Live Standings</span>
+              <span id="score-dd-cap" class="score-dd-cap">Cap 200</span>
+            </div>
+            <div id="score-dd-list" class="score-dd-list"></div>
+            <button id="btn-score-dd-log" class="mini-tool-btn" style="width:100%;margin-top:6px;" type="button">Full Standings & Log →</button>
+          </div>
+        </div>
+        <span id="hud-round" class="hud-pill">R1</span>
+        <span id="hud-stock" class="hud-pill">Stock 71</span>
+      </div>
+      <div class="hud-group hud-right">
+        <div id="hud-ticker" class="hud-ticker">Shuffling deck…</div>
+        <div class="emote-wrap">
+          <button id="btn-knock-table" class="mini-tool-btn" type="button" title="Knock table (K) — friendly live-game tell">👊 Knock</button>
+          <button id="btn-emote-menu" class="mini-tool-btn" type="button" title="Table reactions" aria-expanded="false" aria-label="Quick table reactions">💬</button>
+          <div id="emote-popover" class="emote-popover hidden" role="menu" aria-label="Quick reactions">
+            <button type="button" class="emote-choice" data-emote="🔥" data-label="Bold move!" title="Bold move!">🔥</button>
+            <button type="button" class="emote-choice" data-emote="😅" data-label="Sweating…" title="Sweating…">😅</button>
+            <button type="button" class="emote-choice" data-emote="👀" data-label="Watching you" title="Watching you">👀</button>
+            <button type="button" class="emote-choice" data-emote="🎩" data-label="Tip of the hat" title="Tip of the hat">🎩</button>
+            <button type="button" class="emote-choice" data-emote="👏" data-label="Well played!" title="Well played!">👏</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Felt Oval Arena -->
+    <div class="table-arena">
+      <div class="felt-oval" aria-hidden="true"></div>
+      <div id="seats-layer" class="seats-layer"></div>
+      <div id="seat-peek-card" class="seat-peek-card hidden" role="dialog" aria-label="Player details"></div>
+
+      <div class="table-center">
+        <div class="stock-zone">
+          <button id="btn-draw-stock" class="stock-pile" type="button" aria-label="Draw secret card from stock"></button>
+          <div class="zone-caption">Stock <strong id="stock-count-label">71</strong></div>
+        </div>
+
+        <div class="tray-zone">
+          <div id="tray-slots" class="tray-slots" aria-label="Public discard tray"></div>
+          <div class="zone-caption">Public Tray · <span id="tray-caption-meta">🔒 locked 1 turn</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Human Player Bottom Dock -->
+    <section class="player-dock" aria-label="Your hand and actions">
+      <div class="dock-left">
+        <div id="turn-banner" class="turn-banner">Waiting…</div>
+        <div>
+          <div class="hand-meter">
+            <span id="hand-total-val" class="hand-meter-val">0</span>
+            <span class="hand-meter-meta">pts · ≤ 9</span>
+          </div>
+          <div class="hand-bar">
+            <div id="hand-bar-fill" class="hand-bar-fill" style="width: 30%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hand-zone">
+        <div id="hand-cards" class="hand-cards" role="listbox" aria-label="Your cards"></div>
+        <div class="hand-tools">
+          <span id="selection-status" class="selection-status">Draw from stock or unlocked tray</span>
+          <button id="btn-hint-meld" class="mini-tool-btn" type="button" title="Select highest-value valid meld">✨ Best Throw</button>
+          <button id="btn-sort-rank" class="mini-tool-btn" type="button" title="Sort by rank">Sort 1–K</button>
+          <button id="btn-sort-suit" class="mini-tool-btn" type="button" title="Sort by suit">Sort ♠♥</button>
+          <button id="btn-clear-sel" class="mini-tool-btn" type="button" title="Clear selection">Clear</button>
+        </div>
+      </div>
+
+      <div class="dock-right">
+        <button id="btn-call-tractor" class="btn-tractor" type="button" disabled>
+          📣 Call Tractor!
+        </button>
+        <button id="btn-throw-cards" class="btn-gold" type="button" disabled>
+          Throw Selected
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scoreboard & Live Log Drawer -->
+  <aside id="scoreboard-drawer" class="scoreboard-drawer" aria-label="Scoreboard and action log">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <h3 class="popover-title" style="font-size:12px;color:var(--gold-bright);">Standings & Table Log</h3>
+      <button id="btn-close-drawer" class="icon-btn" style="width:30px;height:30px;font-size:13px;" type="button" aria-label="Close drawer">✕</button>
+    </div>
+    <div id="sb-list" class="sb-list"></div>
+    <p class="popover-title" style="margin-top:4px;">Action Feed</p>
+    <div id="log-list" class="log-list"></div>
+  </aside>
+
+  <!-- Sealed 3-Second Deck-Out Overlay -->
+  <div id="sealed-overlay" class="sealed-overlay hidden" role="dialog" aria-modal="true" aria-label="Sealed deck-out call">
+    <div class="sealed-card">
+      <div class="hero-pill">Stock Exhausted · Sealed Calls</div>
+      <div class="countdown-ring-wrap">
+        <svg viewBox="0 0 100 100">
+          <circle class="countdown-ring-bg" cx="50" cy="50" r="44"></circle>
+          <circle id="sealed-ring-fg" class="countdown-ring-fg" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"></circle>
+        </svg>
+        <div id="sealed-countdown-num" class="countdown-number">3</div>
+      </div>
+      <h2 style="margin:0;font-family:var(--font-display);font-size:24px;color:var(--gold-bright);">Deck-Out Showdown!</h2>
+      <p id="sealed-desc" style="margin:0;font-size:13.5px;color:var(--text-muted);line-height:1.5;">
+        Secretly lock in your decision before time runs out. Calling TRACTOR at ≤ 9 wins bonus points — getting undercut adds +25!
+      </p>
+      <div id="sealed-chips" class="sealed-chips"></div>
+      <div class="sealed-actions">
+        <button id="btn-sealed-call" class="btn-gold" type="button">📣 Call Tractor!</button>
+        <button id="btn-sealed-pass" class="btn-ghost" type="button">🛡 Hold & Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Showdown / Match Over Modal -->
+  <div id="showdown-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Round showdown">
+    <div class="modal-card">
+      <div id="showdown-banner" class="showdown-banner">
+        <h2 id="showdown-title">TRACTOR!</h2>
+        <p id="showdown-subtitle"></p>
+      </div>
+      <div id="showdown-rows" class="showdown-rows"></div>
+      <div id="rabbit-hunt-panel" class="modal-section hidden" style="margin-top:12px;">
+        <h3>🐰 Rabbit Hunt — Next 3 Stock Cards</h3>
+        <div id="rabbit-hunt-cards" class="showdown-hand" style="margin-top:8px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rabbit-hunt" class="btn-ghost hidden" type="button">🐰 Peek next 3</button>
+        <button id="btn-copy-recap" class="btn-ghost hidden" type="button">📋 Copy Recap</button>
+        <button id="btn-showdown-lobby" class="btn-ghost hidden" type="button">Back to Lobby</button>
+        <button id="btn-showdown-next" class="btn-gold" type="button">Next Round →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Help Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rules and Help">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">How to Play Tractor Card Game 🃏</h2>
+        <button id="btn-close-rules" class="icon-btn" style="width:34px;height:34px;" type="button" aria-label="Close rules">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>Goal</h3>
+        <p>Keep your cumulative score <strong>below the match cap</strong> (100 / 200 / 300). Every card left in your hand adds penalty points when a round ends. Last player standing wins!</p>
+      </div>
+
+      <div class="modal-section">
+        <h3>Turn Loop · ① Draw First → ② Throw</h3>
+        <ul>
+          <li><strong>Step ① Draw:</strong> Take 1 hidden card from the <strong>Stock</strong>, or pick up an <strong>unlocked</strong> card from the <strong>Public Tray</strong>.</li>
+          <li><strong>Step ② Throw:</strong> Discard <strong>1 single card</strong>, a <strong>Set</strong> (2+ cards of the same rank, e.g., K♠ K♦), or a <strong>Run</strong> (3+ consecutive same-suit cards, A-low only, e.g., 2♥ 3♥ 4♥).</li>
+          <li><strong>🔒 Lock Rule:</strong> Newly thrown tray cards stay locked for <strong>1 turn</strong> so the very next player can't grab them right back.</li>
+        </ul>
+      </div>
+
+      <div class="modal-section">
+        <h3>Card Values (No Jokers)</h3>
+        <p><strong>A = 1</strong> · <strong>2–10 = face value</strong> · <strong>J, Q, K = 10</strong> (or 11 / 12 / 13 via House Rules). Throwing your very last card(s) triggers an <strong>Empty Hand −10</strong> bonus!</p>
+      </div>
+
+      <div class="modal-section">
+        <h3>Calling TRACTOR! · Undercut · Special Rules</h3>
+        <ul>
+          <li><strong>Call TRACTOR! (≤ 9 pts):</strong> At the start of your turn before drawing, declare TRACTOR if your hand sums to 9 or less.</li>
+          <li><strong>Clean Call:</strong> Strictly lowest hand scores <strong>0</strong> (or <strong>−5</strong> if holding ≤ 3 pts!).</li>
+          <li><strong>Undercut:</strong> If any opponent matches or beats your hand total, they steal <strong>0</strong> and you suffer <strong>+30 + hand total</strong>!</li>
+          <li><strong>Sealed 3-Second Deck-Out:</strong> When the stock runs out, all players holding ≤ 9 get 3 seconds to secretly commit <em>Tractor</em> or <em>Pass</em> before simultaneous reveal.</li>
+          <li><strong>Comeback Hand:</strong> Trailing badly (≥ 65% of cap and ≥ 25 pts behind leader) unlocks a glowing Comeback aura worth <strong>−15 pts</strong> if you win that round!</li>
+          <li><strong>Sudden Death:</strong> Simultaneous elimination ties spark a 5-card sudden-death showdown (lowest hand takes the crown!).</li>
+        </ul>
+      </div>
+
+      <div class="modal-section">
+        <h3>Keyboard Shortcuts</h3>
+        <p><code>D</code> Draw stock · <code>T</code> Call Tractor · <code>Enter</code> / <code>Space</code> Throw selected · <code>H</code> Best Throw hint · <code>S</code> Sort hand · <code>M</code> Mute/unmute · <code>Esc</code> Clear / close.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-rules-ok" class="btn-gold" type="button">Got it — Let's play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VFX Layers -->
+  <div id="fx-vignette" class="fx-vignette" aria-hidden="true"></div>
+  <div id="fx-layer" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

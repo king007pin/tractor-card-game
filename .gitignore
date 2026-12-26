@@ -1,0 +1,57 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temporary artifacts
+*.log
+npm-debug.log*
+.cache/
+tmp/
+temp/
+scratch/
+*.tmp
+*.bak
+*.orig
+
+# Secrets, environment & credentials
+.env
+.env.*
+!.env.example
+.envrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*credentials*.json
+service-account*.json
+*.secret*
+
+# Dependencies & local environments
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+
+# Test & screenshot artifacts
+screenshots/
+tests/screenshots/
+qa_*.png
+playwright-report/
+test-results/
+.playwright/
+.pytest_cache/
+coverage/
