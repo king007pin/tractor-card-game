@@ -203,6 +203,80 @@ describe('ai.js regression guards', () => {
     match.players[1].hand = [];
     assert.deepEqual(botChooseThrow(match, match.players[1]), []);
   });
+
+  it('bot does NOT call (sealed or normal) into a fully known rival at or below its total', () => {
+    const match = createMatch({ ...DEFAULT_CONFIG, playerCount: 4 }, 1);
+    startRound(match);
+    const bot = match.players[1];
+    bot.hand = [{ id: 'b1', suit: 'spades', rank: 2 }]; // 2 pts: would auto-call blind
+    // Rival's whole hand is public: a lone Ace picked openly from the tray.
+    match.players[0].hand = [{ id: 'a1', suit: 'hearts', rank: 1 }];
+    match.players[0].knownByBots = { a1: { rank: 1, suit: 'hearts' } };
+    assert.equal(botSealedDecision(match, bot, () => 0), 'pass');
+    assert.equal(botShouldCallTractor(match, bot, () => 0), false);
+
+    // Tie is also a certain fail.
+    match.players[0].hand = [{ id: 'a2', suit: 'hearts', rank: 2 }];
+    match.players[0].knownByBots = { a2: { rank: 2, suit: 'hearts' } };
+    assert.equal(botSealedDecision(match, bot, () => 0), 'pass');
+    assert.equal(botShouldCallTractor(match, bot, () => 0), false);
+  });
+
+  it('bot still calls when a rival is only partially known (estimate, not certainty)', () => {
+    const match = createMatch({ ...DEFAULT_CONFIG, playerCount: 4 }, 1);
+    startRound(match);
+    const bot = match.players[1];
+    bot.hand = [{ id: 'b1', suit: 'spades', rank: 2 }];
+    // Rival known to hold an Ace, but also holds an unknown card: total is
+    // not certainly at or below 2, so the certain-fail guard must not fire.
+    match.players[0].hand = [
+      { id: 'a1', suit: 'hearts', rank: 1 },
+      { id: 'a2', suit: 'clubs', rank: 13 },
+    ];
+    match.players[0].knownByBots = { a1: { rank: 1, suit: 'hearts' } };
+    assert.equal(botSealedDecision(match, bot, () => 0), 'call');
+  });
+
+  it('bot draws stock instead of tray-cycling when tied with a fully known rival', () => {
+    const match = createMatch({ ...DEFAULT_CONFIG, playerCount: 2 }, 1);
+    startRound(match);
+    const bot = match.players[1];
+    bot.hand = [{ id: 'b1', suit: 'spades', rank: 1 }];
+    match.players[0].hand = [{ id: 'a1', suit: 'hearts', rank: 1 }];
+    match.players[0].knownByBots = { a1: { rank: 1, suit: 'hearts' } };
+    match.tray = [{
+      id: 't1', ownerId: 'p0', ownerName: 'You', ownerColor: '#fff', lockTurns: 0, throwType: 'single', createdTurn: 0,
+      cards: [{ id: 'cand2h', suit: 'hearts', rank: 2 }],
+    }];
+    assert.ok(match.stock.length > 0);
+    // Picking up the 2 and throwing it back leaves the bot tied at 1 forever;
+    // drawing stock progresses toward deck-out instead.
+    assert.equal(botChooseDraw(match, bot, () => 0).source, 'stock');
+  });
+
+  it('bot still takes a strictly-reducing tray pickup against a fully known rival', () => {
+    const match = createMatch({ ...DEFAULT_CONFIG, playerCount: 2 }, 1);
+    startRound(match);
+    const bot = match.players[1];
+    bot.hand = [
+      { id: 'b1', suit: 'spades', rank: 3 },
+      { id: 'b2', suit: 'hearts', rank: 6 },
+    ]; // 9 pts
+    // Rival's whole hand is public: a lone Ace. The bot cannot get below 1,
+    // but picking up the tray 6 lets it throw the 6-6 pair and shed 9 -> 3.
+    // A strictly-reducing pickup cannot cycle forever, so the anti-stall
+    // filter must not block it.
+    match.players[0].hand = [{ id: 'a1', suit: 'hearts', rank: 1 }];
+    match.players[0].knownByBots = { a1: { rank: 1, suit: 'hearts' } };
+    match.tray = [{
+      id: 't1', ownerId: 'p0', ownerName: 'You', ownerColor: '#fff', lockTurns: 0, throwType: 'single', createdTurn: 0,
+      cards: [{ id: 'cand6c', suit: 'clubs', rank: 6 }],
+    }];
+    assert.ok(match.stock.length > 0);
+    const choice = botChooseDraw(match, bot, () => 0);
+    assert.equal(choice.source, 'tray');
+    assert.equal(choice.trayCardId, 'cand6c');
+  });
 });
 
 describe('rules.js extra edge cases', () => {
@@ -263,9 +337,10 @@ describe('rules.js extra edge cases', () => {
     submitSealedDecision(match, 'p2', 'pass');
     const summary = finalizeSealedDeckout(match);
     assert.equal(summary.outcomeType, 'deckout_undercut');
-    assert.equal(summary.deltas.p0, 28);
-    assert.equal(summary.deltas.p1, 28);
-    assert.deepEqual(summary.winnerIds, []);
+    assert.equal(summary.deltas.p0, 25);
+    assert.equal(summary.deltas.p1, 25);
+    assert.equal(summary.deltas.p2, 0);
+    assert.deepEqual(summary.winnerIds, ['p2']);
     assert.equal(match.players[0].roundsWon, 0);
     assert.equal(match.players[1].roundsWon, 0);
     assert.equal(countAllCards(match) >= 0, true);

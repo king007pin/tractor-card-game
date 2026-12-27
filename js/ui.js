@@ -651,7 +651,7 @@ export function renderSealedOverlay(match, remainingMs, totalMs, humanCommitted)
   } else if (humanCommitted) {
     desc.textContent = 'Decision sealed! Waiting for simultaneous table reveal…';
   } else if (eligible) {
-    desc.textContent = `You hold ${hTotal} pts! Secretly call TRACTOR (win bonus or risk +25 undercut) or Hold.`;
+    desc.textContent = `You hold ${hTotal} pts! Call succeeds only if strictly lowest: you score 0, others their hand totals. Tied or beaten: you score 25, others 0. Nobody calls: everyone scores their hand total.`;
   } else {
     desc.textContent = `You hold ${hTotal} pts (above ${CALL_THRESHOLD}) — you must Hold & watch the reveal!`;
   }

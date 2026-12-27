@@ -5,7 +5,7 @@
 ![Version](https://img.shields.io/badge/version-2.1-f5c451?style=flat-square&labelColor=0b261d)
 ![Players](https://img.shields.io/badge/seats-2%E2%80%9312%20players-34d399?style=flat-square&labelColor=0b261d)
 ![Zero Build](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20ES%20Modules-60a5fa?style=flat-square&labelColor=0b261d)
-![Tests](https://img.shields.io/badge/tests-42%20unit%20%2B%20504%20sims%20%2B%2062%20E2E-4ade80?style=flat-square&labelColor=0b261d)
+![Tests](https://img.shields.io/badge/tests-47%20unit%20%2B%20504%20sims%20%2B%2062%20E2E-4ade80?style=flat-square&labelColor=0b261d)
 
 ---
 
@@ -57,12 +57,14 @@ flowchart LR
 
 | Outcome | Score Change |
 |---|---|
-| Clean `TRACTOR!` call (`4–9` pts) | `0` pts |
-| Clean low `TRACTOR!` call (`≤ 3` pts) | **`−5` bonus** |
-| Undercut (rival `≤` caller) | **`+30 + hand total`** *(lowest rival gets `0`)* |
+| Clean normal `TRACTOR!` call (`4–9` pts) | `0` pts |
+| Clean low normal `TRACTOR!` call (`≤ 3` pts) | **`−5` bonus** |
+| Normal-call undercut (rival `≤` caller) | **`+30 + hand total`** *(lowest rival gets `0`)* |
 | Empty Hand (throw last card(s)) | **`−10` bonus** |
 | Comeback Hand (trailing badly & wins) | **`−15` bonus** |
-| Sealed 3s Deck-Out Miss | **`+25 + hand total`** |
+| Sealed 3s Deck-Out, nobody calls | Everyone scores their **hand total** |
+| Sealed 3s Deck-Out, call succeeds (caller strictly lowest, ≤ 9) | Caller **`0`**, others their **hand totals** *(other failed callers `25`)* |
+| Sealed 3s Deck-Out, call fails (rival ties or beats caller) | Caller **flat `25`**, everyone else **`0`** |
 | Lucky Reset *(optional)* | Exact `50 → 0`, exact `100 → 50` (on upward hits) |
 | Sudden Death | Tied simultaneous bust → 5-card showdown (3-card blitz on replay) |
 
@@ -129,7 +131,7 @@ Open `http://127.0.0.1:8173/`.
 ## ✅ Run Tests
 
 ```bash
-npm test                     # 42 unit & edge-case checks + 504 simulated matches
+npm test                     # 47 unit & edge-case checks + 504 simulated matches
 python3 tests/e2e_verify.py  # Optional Playwright E2E suite (while local server runs)
 ```
 

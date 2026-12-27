@@ -757,7 +757,11 @@ async function presentShowdown(summary, myEpoch) {
     nextBtn.textContent = `Next Round (${app.match.roundNumber + 1}) →`;
   } else if (isUndercut) {
     titleEl.textContent = '💥 UNDERCUT!';
-    subEl.textContent = `${winners} matched or beat the Tractor call!`;
+    subEl.textContent = winners
+      ? `${winners} matched or beat the Tractor call!`
+      : summary.outcomeType === 'deckout_undercut'
+        ? 'Every sealed call failed!'
+        : 'The Tractor call was matched or beaten!';
     nextBtn.textContent = `Next Round (${app.match.roundNumber + 1}) →`;
   } else if (summary.mode === 'deckout') {
     titleEl.textContent = '🔒 Sealed Deck-Out Reveal';
