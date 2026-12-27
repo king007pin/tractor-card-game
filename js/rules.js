@@ -746,55 +746,62 @@ export function resolveShowdown(match, ctx) {
       }
     }
   } else {
-    // Deck-out sealed showdown
+    // Deck-out sealed showdown (confirmed rules):
+    // - Nobody calls: everyone scores their hand total (lowest included).
+    // - A call succeeds only if the caller is strictly lowest overall and <= CALL_THRESHOLD:
+    //   caller scores flat 0 (no low bonus), non-callers score their hand totals.
+    // - A call fails if any other player ties or beats the caller: failed caller
+    //   scores flat DECKOUT_UNDERCUT_PENALTY (25).
+    // - Multiple callers are judged individually. If every caller fails, all
+    //   non-callers score 0; if one succeeds, non-callers score hand totals.
     const callers = ctx.callers || [];
     if (callers.length === 0) {
       outcomeType = 'deckout_pure';
       winnerIds = [...lowestIds];
       for (const id of lowestIds) {
-        deltas[id] = 0;
-        badges[id].push('LOWEST 0');
+        badges[id].push('LOWEST HAND');
       }
     } else {
-      let anyClean = false;
-      let anyUndercut = false;
-      const undercutCallerSet = new Set();
-      for (const id of lowestIds) {
-        deltas[id] = 0;
-      }
-      for (const cid of callers) {
-        const caller = getPlayerById(match, cid);
+      const callerSet = new Set(callers);
+      const successfulCallerId = callers.find((cid) => {
         const cSum = handSums[cid];
-        const strictlyLowest = participants.every((p) => p.id === cid || handSums[p.id] > cSum);
-        if (strictlyLowest) {
-          anyClean = true;
-          primaryCallerId = cid;
-          deltas[cid] = cSum <= 3 ? LOW_CALL_BONUS : 0;
-          badges[cid].push(cSum <= 3 ? 'SEALED LOW -5' : 'SEALED WIN 0');
-          caller.cleanCalls += 1;
+        return cSum <= CALL_THRESHOLD &&
+          participants.every((p) => p.id === cid || handSums[p.id] > cSum);
+      }) || null;
+      const failedCallerIds = callers.filter((cid) => cid !== successfulCallerId);
+      primaryCallerId = successfulCallerId || callers[0];
+
+      if (successfulCallerId) {
+        outcomeType = 'deckout_clean';
+        winnerIds = [successfulCallerId];
+        deltas[successfulCallerId] = 0;
+        badges[successfulCallerId].push('SEALED WIN 0');
+        getPlayerById(match, successfulCallerId).cleanCalls += 1;
+        // Non-callers keep their hand-total deltas (initialised above).
+      } else {
+        outcomeType = 'deckout_undercut';
+        // Every caller failed: all non-callers score 0, and the lowest
+        // non-caller(s) are the round winners (empty if everyone called).
+        const nonCallerIds = participants.map((p) => p.id).filter((id) => !callerSet.has(id));
+        for (const id of nonCallerIds) {
+          deltas[id] = 0;
+          badges[id].push('UNDERCUT 0');
+        }
+        if (nonCallerIds.length > 0) {
+          const lowestNonCallerSum = Math.min(...nonCallerIds.map((id) => handSums[id]));
+          winnerIds = nonCallerIds.filter((id) => handSums[id] === lowestNonCallerSum);
+          for (const id of winnerIds) {
+            getPlayerById(match, id).undercutsScored += 1;
+          }
         } else {
-          anyUndercut = true;
-          undercutCallerSet.add(cid);
-          if (!primaryCallerId) primaryCallerId = cid;
-          deltas[cid] = cSum + DECKOUT_UNDERCUT_PENALTY;
-          badges[cid].push(`SEALED MISS +${DECKOUT_UNDERCUT_PENALTY}`);
-          caller.undercutsTaken += 1;
+          winnerIds = [];
         }
       }
-      // Exclude undercut callers from round winners (mutual tie where ALL lowest called leaves winnerIds empty!)
-      const validWinners = lowestIds.filter((id) => !undercutCallerSet.has(id));
-      winnerIds = validWinners;
-      if (!anyClean && anyUndercut) {
-        outcomeType = 'deckout_undercut';
-        for (const id of validWinners) {
-          badges[id].push('UNDERCUT 0');
-          getPlayerById(match, id).undercutsScored += 1;
-        }
-      } else {
-        outcomeType = 'deckout_clean';
-        for (const id of validWinners) {
-          if (!badges[id].length) badges[id].push('TIED LOW 0');
-        }
+
+      for (const cid of failedCallerIds) {
+        deltas[cid] = DECKOUT_UNDERCUT_PENALTY;
+        badges[cid].push(`SEALED MISS ${DECKOUT_UNDERCUT_PENALTY}`);
+        getPlayerById(match, cid).undercutsTaken += 1;
       }
     }
   }

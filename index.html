@@ -322,7 +322,7 @@
       </div>
       <h2 style="margin:0;font-family:var(--font-display);font-size:24px;color:var(--gold-bright);">Deck-Out Showdown!</h2>
       <p id="sealed-desc" style="margin:0;font-size:13.5px;color:var(--text-muted);line-height:1.5;">
-        Secretly lock in your decision before time runs out. Calling TRACTOR at ≤ 9 wins bonus points — getting undercut adds +25!
+        Secretly lock in your decision before time runs out. Call succeeds only if you're strictly lowest at ≤ 9: you score 0, others score their hand totals. Tied or beaten: you score 25, others score 0. Nobody calls: everyone scores their hand total.
       </p>
       <div id="sealed-chips" class="sealed-chips"></div>
       <div class="sealed-actions">
@@ -386,7 +386,7 @@
           <li><strong>Call TRACTOR! (≤ 9 pts):</strong> At the start of your turn before drawing, declare TRACTOR if your hand sums to 9 or less.</li>
           <li><strong>Clean Call:</strong> Strictly lowest hand scores <strong>0</strong> (or <strong>−5</strong> if holding ≤ 3 pts!).</li>
           <li><strong>Undercut:</strong> If any opponent matches or beats your hand total, they steal <strong>0</strong> and you suffer <strong>+30 + hand total</strong>!</li>
-          <li><strong>Sealed 3-Second Deck-Out:</strong> When the stock runs out, all players holding ≤ 9 get 3 seconds to secretly commit <em>Tractor</em> or <em>Pass</em> before simultaneous reveal.</li>
+          <li><strong>Sealed 3-Second Deck-Out:</strong> When the stock runs out, all players holding ≤ 9 get 3 seconds to secretly commit <em>Tractor</em> or <em>Pass</em> before simultaneous reveal. Nobody calls: everyone scores their hand total. A call succeeds only if the caller is strictly lowest: caller scores <strong>0</strong>, others score their hand totals. A call fails if anyone ties or beats the caller: caller scores <strong>25</strong>, everyone else scores <strong>0</strong>.</li>
           <li><strong>Comeback Hand:</strong> Trailing badly (≥ 65% of cap and ≥ 25 pts behind leader) unlocks a glowing Comeback aura worth <strong>−15 pts</strong> if you win that round!</li>
           <li><strong>Sudden Death:</strong> Simultaneous elimination ties spark a 5-card sudden-death showdown (lowest hand takes the crown!).</li>
         </ul>

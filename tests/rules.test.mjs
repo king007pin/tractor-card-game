@@ -618,7 +618,7 @@ describe('sealed_deckout scenarios', () => {
     return m;
   }
 
-  it('handles nobody calling (deckout_pure)', () => {
+  it('handles nobody calling (deckout_pure): everyone scores their hand total, lowest included', () => {
     const m = setupDeckout([
       [c('a', 'spades', 4)],
       [c('b', 'hearts', 4)],
@@ -628,13 +628,14 @@ describe('sealed_deckout scenarios', () => {
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_pure');
     assert.deepEqual(s.winnerIds, ['p0', 'p1']);
-    assert.equal(s.deltas.p0, 0);
-    assert.equal(s.deltas.p1, 0);
+    assert.equal(s.deltas.p0, 4);
+    assert.equal(s.deltas.p1, 4);
     assert.equal(s.deltas.p2, 9);
     assert.equal(s.deltas.p3, 10);
+    assert.equal(s.badges.p0.includes('LOWEST 0'), false);
   });
 
-  it('handles single clean call (deckout_clean) and low bonus', () => {
+  it('handles single clean sealed call at <=3: flat 0, no low bonus', () => {
     const m = setupDeckout([
       [c('a', 'spades', 2)],
       [c('b', 'hearts', 5)],
@@ -645,12 +646,32 @@ describe('sealed_deckout scenarios', () => {
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_clean');
     assert.deepEqual(s.winnerIds, ['p0']);
-    assert.equal(s.deltas.p0, LOW_CALL_BONUS);
+    assert.equal(s.deltas.p0, 0);
     assert.equal(s.deltas.p1, 5);
+    assert.equal(s.deltas.p2, 9);
+    assert.equal(s.deltas.p3, 10);
     assert.equal(s.primaryCallerId, 'p0');
+    assert.equal(m.players[0].cleanCalls, 1);
   });
 
-  it('handles single undercut call (deckout_undercut)', () => {
+  it('handles single clean sealed call at 4-9: caller 0, others hand totals', () => {
+    const m = setupDeckout([
+      [c('a', 'spades', 6)],
+      [c('b', 'hearts', 8)],
+      [c('c', 'clubs', 9)],
+      [c('d', 'diamonds', 12)],
+    ]);
+    submitSealedDecision(m, 'p0', 'call');
+    const s = finalizeSealedDeckout(m);
+    assert.equal(s.outcomeType, 'deckout_clean');
+    assert.deepEqual(s.winnerIds, ['p0']);
+    assert.equal(s.deltas.p0, 0);
+    assert.equal(s.deltas.p1, 8);
+    assert.equal(s.deltas.p2, 9);
+    assert.equal(s.deltas.p3, 10);
+  });
+
+  it('handles single failed sealed call vs lower rival: caller flat 25, everyone else 0', () => {
     const m = setupDeckout([
       [c('a', 'spades', 7)],
       [c('b', 'hearts', 4)],
@@ -661,10 +682,29 @@ describe('sealed_deckout scenarios', () => {
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_undercut');
     assert.deepEqual(s.winnerIds, ['p1']);
-    assert.equal(s.deltas.p0, 7 + DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p0, DECKOUT_UNDERCUT_PENALTY);
     assert.equal(s.deltas.p1, 0);
+    assert.equal(s.deltas.p2, 0);
+    assert.equal(s.deltas.p3, 0);
     assert.equal(m.players[0].undercutsTaken, 1);
     assert.equal(m.players[1].undercutsScored, 1);
+  });
+
+  it('fails a sealed call on a tie for lowest: caller flat 25, everyone else 0', () => {
+    const m = setupDeckout([
+      [c('a', 'spades', 6)],
+      [c('b', 'hearts', 6)],
+      [c('c', 'clubs', 9)],
+      [c('d', 'diamonds', 12)],
+    ]);
+    submitSealedDecision(m, 'p0', 'call');
+    const s = finalizeSealedDeckout(m);
+    assert.equal(s.outcomeType, 'deckout_undercut');
+    assert.deepEqual(s.winnerIds, ['p1']);
+    assert.equal(s.deltas.p0, DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p1, 0);
+    assert.equal(s.deltas.p2, 0);
+    assert.equal(s.deltas.p3, 0);
   });
 
   it('handles multiple simultaneous callers (one strictly lowest, one higher)', () => {
@@ -679,8 +719,10 @@ describe('sealed_deckout scenarios', () => {
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_clean');
     assert.deepEqual(s.winnerIds, ['p0']);
-    assert.equal(s.deltas.p0, LOW_CALL_BONUS);
-    assert.equal(s.deltas.p1, 6 + DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p0, 0);
+    assert.equal(s.deltas.p1, DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p2, 9);
+    assert.equal(s.deltas.p3, 10);
     assert.equal(m.players[0].cleanCalls, 1);
     assert.equal(m.players[1].undercutsTaken, 1);
   });
@@ -696,10 +738,13 @@ describe('sealed_deckout scenarios', () => {
     submitSealedDecision(m, 'p1', 'call');
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_undercut');
-    assert.equal(s.deltas.p0, 3 + DECKOUT_UNDERCUT_PENALTY);
-    assert.equal(s.deltas.p1, 3 + DECKOUT_UNDERCUT_PENALTY);
-    assert.equal(s.winnerIds.includes('p0'), false, 'Undercut caller p0 (+28) must not be in winnerIds');
-    assert.equal(s.winnerIds.includes('p1'), false, 'Undercut caller p1 (+28) must not be in winnerIds');
+    assert.equal(s.deltas.p0, DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p1, DECKOUT_UNDERCUT_PENALTY);
+    assert.equal(s.deltas.p2, 0);
+    assert.equal(s.deltas.p3, 0);
+    assert.deepEqual(s.winnerIds, ['p2', 'p3']);
+    assert.equal(s.winnerIds.includes('p0'), false, 'Failed caller p0 (25) must not be in winnerIds');
+    assert.equal(s.winnerIds.includes('p1'), false, 'Failed caller p1 (25) must not be in winnerIds');
     assert.equal(m.players[0].roundsWon, 0, 'Undercut caller must not gain roundsWon');
     assert.equal(m.players[0].streak, 0, 'Undercut caller must not gain streak');
   });
@@ -715,6 +760,11 @@ describe('sealed_deckout scenarios', () => {
     assert.equal(m.sealedCalls.p0, 'pass');
     const s = finalizeSealedDeckout(m);
     assert.equal(s.outcomeType, 'deckout_pure');
+    assert.deepEqual(s.winnerIds, ['p1']);
+    assert.equal(s.deltas.p0, 10);
+    assert.equal(s.deltas.p1, 5);
+    assert.equal(s.deltas.p2, 9);
+    assert.equal(s.deltas.p3, 10);
   });
 });
 
@@ -722,10 +772,11 @@ describe('suddenDeath tiebreakers', () => {
   it('triggers suddenDeath on simultaneous all-bust tie, replays on tie, and resolves on 1 winner', () => {
     const m = makeMatch({ playerCount: 3, matchCap: 100 }, 20);
     startRound(m);
-    // Simulate simultaneous all-bust tie between p0 and p1 at 112 (p2 busts higher at 120)
+    // Simulate simultaneous all-bust tie: p0/p1 tied-lowest sealed callers both
+    // fail (84 + flat 25 = 109); p2 does not call, scores 0, busts higher at 110.
     m.players[0].score = 84;
     m.players[1].score = 84;
-    m.players[2].score = 100;
+    m.players[2].score = 110;
     m.players[0].hand = [c('a', 'spades', 3)];
     m.players[1].hand = [c('b', 'hearts', 3)];
     m.players[2].hand = [c('c', 'clubs', 10), c('d', 'diamonds', 10)];

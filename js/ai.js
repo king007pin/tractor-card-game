@@ -35,6 +35,31 @@ function estimateLowestOpponentScore(match, bot) {
 }
 
 /**
+ * Certain-fail check from public information only: a rival whose ENTIRE hand
+ * is known to the bots (every card picked openly from the tray and not since
+ * thrown — see knownByBots in rules.js) and whose known total is at or below
+ * the bot's total. Calling into that rival is a guaranteed tie/loss, so the
+ * bot must not call. Partially known hands are only an estimate, not
+ * certainty, and are handled by estimateLowestOpponentScore instead.
+ */
+function certainRivalMinTotal(match, bot) {
+  const fvm = match.config.faceValueMode;
+  const rivals = getActivePlayers(match).filter((p) => p.id !== bot.id);
+  let min = Infinity;
+  for (const rival of rivals) {
+    const knownCards = Object.values(rival.knownByBots || {});
+    if (rival.hand.length === 0 || knownCards.length !== rival.hand.length) continue;
+    const knownSum = knownCards.reduce((acc, c) => acc + cardPointValue(c.rank, fvm), 0);
+    if (knownSum < min) min = knownSum;
+  }
+  return min;
+}
+
+function hasCertainRivalAtOrBelow(match, bot, mySum) {
+  return certainRivalMinTotal(match, bot) <= mySum;
+}
+
+/**
  * Decide whether the bot should call TRACTOR! at the start of its turn (before drawing).
  */
 export function botShouldCallTractor(match, bot, rng = Math.random) {
@@ -42,6 +67,7 @@ export function botShouldCallTractor(match, bot, rng = Math.random) {
 
   const fvm = match.config.faceValueMode;
   const mySum = handTotal(bot.hand, fvm);
+  if (hasCertainRivalAtOrBelow(match, bot, mySum)) return false;
   const myLen = bot.hand.length;
   const rivals = getActivePlayers(match).filter((p) => p.id !== bot.id);
   const minRivalLen = Math.min(...rivals.map((r) => r.hand.length));
@@ -150,10 +176,34 @@ export function botChooseDraw(match, bot, rng = Math.random) {
   }
 
   const fvm = match.config.faceValueMode;
+
+  // Anti-stall: if a fully known rival is at or below the bot's total, calling
+  // is a certain fail. A tray pickup that makes no progress only cycles the
+  // tray forever (stock never depletes, deck-out never arrives — e.g. both
+  // players holding a known lone Ace). Draw from stock instead to progress
+  // the round, unless a pickup either genuinely breaks below the known rival
+  // total after the best throw, or strictly reduces the bot's own total
+  // (a strictly-reducing pickup cannot cycle forever, even if the bot stays
+  // above the known rival — e.g. shedding 9 -> 3 against a known Ace).
+  let candidates = unlocked;
+  const certainMin = certainRivalMinTotal(match, bot);
+  const currentTotal = handTotal(bot.hand, fvm);
+  if (match.stock.length > 0 && certainMin <= currentTotal) {
+    candidates = unlocked.filter((entry) => {
+      const withCard = [...bot.hand, entry.card];
+      const bestAfter = bestDiscardOption(withCard, fvm);
+      const resultingTotal = handTotal(withCard, fvm) - (bestAfter ? bestAfter.points : 0);
+      return resultingTotal < certainMin || resultingTotal < currentTotal;
+    });
+    if (candidates.length === 0) {
+      return { source: 'stock', trayCardId: null };
+    }
+  }
+
   let best = null;
   let bestUtil = -Infinity;
 
-  for (const entry of unlocked) {
+  for (const entry of candidates) {
     const u = evaluateTrayPickupUtility(bot.hand, entry.card, fvm);
     if (u > bestUtil) {
       bestUtil = u;
@@ -218,10 +268,16 @@ export function botChooseThrow(match, bot, rng = Math.random) {
 
 /**
  * Sealed 3-second deck-out decision ('call' | 'pass').
+ * Confirmed scoring: a strictly-lowest call at <=9 scores 0 (saving the whole
+ * hand total versus nobody calling), a tied/beaten call scores flat 25, and
+ * if nobody calls everyone scores their hand total. Calling at 4-9 is
+ * therefore a genuine gamble with real upside, so personality thresholds
+ * below are kept — except a call that public information proves will fail.
  */
 export function botSealedDecision(match, bot, rng = Math.random) {
   if (!canPlayerCallTractor(match, bot)) return 'pass';
   const mySum = handTotal(bot.hand, match.config.faceValueMode);
+  if (hasCertainRivalAtOrBelow(match, bot, mySum)) return 'pass';
   if (mySum <= 2) return 'call';
   if (mySum <= 4) return rng() < 0.9 ? 'call' : 'pass';
   if (mySum <= 6) return (bot.style === 'aggressive' ? 0.62 : 0.36) > rng() ? 'call' : 'pass';
